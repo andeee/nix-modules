@@ -755,6 +755,7 @@ _:
           systemd.services.nixos-upgrade-reboot = lib.mkIf (cfg.reboot.window != null) {
             description = "Reboot for a pending kernel/initrd change (unattended)";
             after = [ "network-online.target" ];
+            wants = [ "network-online.target" ];
 
             script = ''
               set -uo pipefail
