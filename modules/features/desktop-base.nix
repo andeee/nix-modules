@@ -97,7 +97,6 @@ in
         boot = {
           # Enable "Silent boot"
           consoleLogLevel = 3;
-          initrd.verbose = false;
           kernelParams = [
             "quiet"
             "rd.udev.log_level=3"
@@ -108,7 +107,6 @@ in
           # It's still possible to open the bootloader list by pressing any key
           # It will just not appear on screen unless a key is pressed
           loader.timeout = 0;
-          initrd.systemd.enable = true;
           plymouth = {
             enable = true;
             themePackages = lib.optionals (!lib.elem plymouthTheme builtInPlymouthThemes) [
