@@ -11,7 +11,6 @@ _:
         alsa.enable = true;
         alsa.support32Bit = true;
         pulse.enable = true;
-        jack.enable = true;
         raopOpenFirewall = true;
         extraLadspaPackages = [ pkgs.deepfilternet ];
         extraConfig.pipewire = {
