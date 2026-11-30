@@ -14,6 +14,25 @@ secrets** — those live in the consumer repos (`private/nixos`, work repo).
 - Relative paths must stay inside this repo — no `../../` references to
   consumer files.
 
+## Release lines
+
+`main` follows the newest NixOS release the library supports. From the commit
+that removes the scripted-initrd options it targets **26.11**; modules may use
+options that do not exist on older releases.
+
+The previous line stays available as a branch, `release-<yy.mm>` — today
+`release-26.05`, cut at the last revision that supports 26.05. A consumer on an
+older release follows that branch, not `main`:
+
+```nix
+nix-modules.url = "github:andeee/nix-modules/release-26.05";
+```
+
+Release branches only get fixes someone asks for; new modules land on `main`.
+The `nixpkgs`/`home-manager`/`nixvim` pins in this flake are overridden by every
+consumer's `follows`, so they are only used by this repository's own checks; they
+move to a new release once the downstream projects publish their branch for it.
+
 ## Modules worth knowing about
 
 ### `auto-upgrade` — converge on a git branch without a human
