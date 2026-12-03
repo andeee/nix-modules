@@ -643,7 +643,15 @@ _:
                 # dependency is not).
                 target="${cfg.repoUrl}?rev=$rev#nixosConfigurations.${hostAttr}.config.system.build.toplevel"
 
-                if ! ${nix} build --dry-run --no-link "$target" > "$state/preflight.log" 2>&1; then
+                # `narinfo-cache-negative-ttl 0` for this probe only: nix remembers
+                # a "that cache does not have it" answer for an hour, so a re-run
+                # after CI has finished pushing would repeat the earlier verdict
+                # instead of re-asking. A skipped window is meant to be re-decidable
+                # by hand; a stale negative makes it look permanent. Costs one
+                # narinfo round-trip per missing path, i.e. milliseconds.
+                if ! ${nix} build --dry-run --no-link \
+                  --option narinfo-cache-negative-ttl 0 \
+                  "$target" > "$state/preflight.log" 2>&1; then
                   echo "nixos-upgrade: skipped: rev=$rev preflight could not be answered ($(${tail} -n 1 "$state/preflight.log"))"
                   touch "$state/skip"
                   exit 0
@@ -653,6 +661,14 @@ _:
                 # fetch and what it would have to build. Any build means the window
                 # is not free.
                 if ${grep} -qE 'these [0-9]+ derivations? will be built' "$state/preflight.log"; then
+                  # Name them, one line each: `$stateDir` is tmpfs and the next
+                  # window overwrites preflight.log, so without this the only
+                  # record of *why* a window was skipped is a count. The summary
+                  # line below stays a single greppable line; this is the detail
+                  # behind it (`journalctl -u nixos-upgrade | grep 'would build:'`).
+                  ${sed} -n '/derivations\? will be built:/,/^$/p' "$state/preflight.log" |
+                    ${grep} '^  /nix/store/' |
+                    while read -r drv; do echo "nixos-upgrade: would build: $drv"; done
                   echo "nixos-upgrade: skipped: rev=$rev not fully substitutable ($(${grep} -oE 'these [0-9]+ derivations? will be built' "$state/preflight.log" | ${head} -n 1))"
                   touch "$state/skip"
                   exit 0
