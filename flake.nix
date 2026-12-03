@@ -8,7 +8,7 @@
     # Consumer repos are expected to set `follows` on every input listed
     # here, so the pin stays under their control and no second nixpkgs
     # instance sneaks into their closures.
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";
