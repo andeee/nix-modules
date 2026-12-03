@@ -56,6 +56,7 @@
               extraEnv.GREETING = "hi $(echo there)";
               extraPackages = [ pkgs.jq ];
               files."themes/t.json" = pkgs.writeText "pi-test-theme.json" "{ }";
+              instructions = "Answer in English.\n";
             };
 
             custom.pi-agents.off = {
@@ -68,6 +69,14 @@
 
       settings = builtins.fromJSON (builtins.readFile hmConfig.home.file.".t/agent/settings.json".source);
       piFiles = lib.filter (path: lib.hasPrefix "." path) (lib.attrNames hmConfig.home.file);
+      instructionsText =
+        if hmConfig.home.file ? ".t/agent/AGENTS.md" then
+          builtins.readFile hmConfig.home.file.".t/agent/AGENTS.md".source
+        else
+          "<absent>";
+      # The `off` instance sets no `instructions`, so its file must not exist:
+      # the option's empty default is what leaves a hand-managed AGENTS.md alone.
+      inertInstructions = hmConfig.home.file ? ".off/agent/AGENTS.md";
       wrapper = lib.findFirst (package: package.name == "tpi")
         (throw "pi-agent test fixture produced no `tpi` wrapper")
         hmConfig.home.packages;
@@ -150,12 +159,20 @@
         pi-agent-files = checked "pi-agent-files" (
           lib.optional
             (piFiles != [
+              ".t/agent/AGENTS.md"
               ".t/agent/extensions/opencode-go-quota.ts"
               ".t/agent/mcp.json"
               ".t/agent/models.json"
               ".t/agent/settings.json"
               ".t/agent/themes/t.json"
             ]) "unexpected file set: ${builtins.toJSON piFiles}"
+        );
+
+        pi-agent-instructions = checked "pi-agent-instructions" (
+          lib.optional (instructionsText != "Answer in English.\n")
+            "instructions did not render into AGENTS.md, got: ${builtins.toJSON instructionsText}"
+          ++ lib.optional inertInstructions
+            "empty instructions must not write an AGENTS.md"
         );
 
         pi-agent-wrapper = pkgs.runCommand "pi-agent-wrapper" { } ''
