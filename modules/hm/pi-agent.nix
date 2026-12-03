@@ -262,6 +262,20 @@ _:
               '';
             };
 
+            instructions = lib.mkOption {
+              type = lib.types.lines;
+              default = "";
+              description = ''
+                Written to `<configDir>/AGENTS.md` — pi's user-level instructions,
+                loaded in addition to every project's `AGENTS.md`. Keep it to
+                cross-project rules (language, verification discipline, commit
+                hygiene): the agent directory file has no repository in it, so any
+                repo- or host-specific fact belongs in the repository's own
+                AGENTS.md instead. Empty by default: the file is not written at
+                all while nothing sets it, so a hand-managed one is left alone.
+              '';
+            };
+
             files = lib.mkOption {
               type = lib.types.attrsOf lib.types.path;
               default = { };
@@ -272,8 +286,10 @@ _:
               };
               description = ''
                 Arbitrary extra files, placed relative to the agent directory.
-                Covers `themes/`, `keybindings.json`, `AGENTS.md`,
-                `APPEND_SYSTEM.md`, `skills/` without an option per file type.
+                Covers `themes/`, `keybindings.json`, `APPEND_SYSTEM.md`,
+                `skills/` without an option per file type. `AGENTS.md` has a
+                dedicated `instructions` option above — use that, it takes
+                strings rather than store paths.
               '';
             };
 
@@ -354,6 +370,12 @@ _:
                 "${dir}/mcp.json" = entry (jsonFormat.generate "pi-${name}-mcp.json" {
                   inherit (inst) mcpServers;
                 });
+              }
+              # `instructions` is a string, so it cannot ride the `files`
+              # option's path type; `writeText` makes it a real file. Written
+              # only when non-empty, which is the option's default.
+              // lib.optionalAttrs (inst.instructions != "") {
+                "${dir}/AGENTS.md" = entry (pkgs.writeText "${name}-AGENTS.md" inst.instructions);
               }
               // lib.optionalAttrs (inst.providers != { }) {
                 "${dir}/models.json" = entry (jsonFormat.generate "pi-${name}-models.json" {
