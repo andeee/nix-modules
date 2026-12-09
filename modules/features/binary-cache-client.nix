@@ -5,7 +5,7 @@ _:
   # Why an option and not just `nix.settings.substituters` in a host file:
   #
   #   * `extra-substituters`/`extra-trusted-public-keys`, never the plain ones.
-  #     Other modules contribute caches of their own (niri-flake adds its own,
+  #     Other modules contribute caches of their own (niri-flake used to add its own,
   #     nixpkgs contributes cache.nixos.org), and assigning `substituters`
   #     wholesale is how a host silently loses access to the official cache and
   #     starts compiling a kernel.

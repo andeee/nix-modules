@@ -33,34 +33,26 @@ in
     };
 
     config = {
-      programs.niri = {
-        settings = {
-          workspaces = {
-            "1" = { name = "terminal"; };
-            "2" = { name = "browser"; };
-          };
-          spawn-at-startup = [
-            { command = [ "qutebrowser" ]; }
-            { command = [ "foot" ]; }
+      wayland.windowManager.niri.settings._children = [
+        { workspace._args = [ "terminal" ]; }
+        { workspace._args = [ "browser" ]; }
+        { spawn-at-startup = [ "qutebrowser" ]; }
+        { spawn-at-startup = [ "foot" ]; }
+        {
+          window-rule._children = [
+            { match._props = { at-startup = true; app-id = "^foot$"; }; }
+            { open-on-workspace = "terminal"; }
+            { open-maximized = true; }
           ];
-          window-rules = [
-            {
-              matches = [
-                { at-startup = true; app-id = "^foot$"; }
-              ];
-              open-on-workspace = "terminal";
-              open-maximized = true;
-            }
-            {
-              matches = [
-                { at-startup = true; app-id = ''^org\.qutebrowser\.qutebrowser$''; }
-              ];
-              open-on-workspace = "browser";
-              open-maximized = true;
-            }
+        }
+        {
+          window-rule._children = [
+            { match._props = { at-startup = true; app-id = ''^org\.qutebrowser\.qutebrowser$''; }; }
+            { open-on-workspace = "browser"; }
+            { open-maximized = true; }
           ];
-        };
-      };
+        }
+      ];
 
       programs = {
         rbw = lib.mkIf config.custom.desktop.rbw.enable {
