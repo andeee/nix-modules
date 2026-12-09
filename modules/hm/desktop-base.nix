@@ -331,34 +331,68 @@ _:
 
         custom.desktop.shell = {
           settings = {
+            currentThemeName = "dynamic";
+            currentThemeCategory = "dynamic";
+            fontFamily = config.stylix.fonts.sansSerif.name;
+            monoFontFamily = config.stylix.fonts.monospace.name;
             matugenScheme = "scheme-tonal-spot";
-            showOccupiedWorkspacesOnly = true;
-            showWorkspaceApps = true;
-            showWorkspaceIndex = true;
-            workspaceDragReorder = false;
-            maxWorkspaceIcons = 5;
-            groupWorkspaceApps = false;
-            launcherLogoMode = "os";
+            matugenSpec = "dms";
+            barConfigs = [
+              {
+                id = "default";
+                name = "Main Bar";
+                # DMS only loads a bar with `enabled` and does not merge the
+                # per-bar defaults into barConfigs from settings.json.
+                enabled = true;
+                position = 0;
+                screenPreferences = [ "all" ];
+                showOnLastDisplay = true;
+                leftWidgets = [
+                  {
+                    id = "launcherButton";
+                    launcherLogoMode = "os";
+                  }
+                  {
+                    id = "workspaceSwitcher";
+                    showOccupiedWorkspacesOnly = true;
+                    showWorkspaceApps = true;
+                    showWorkspaceIndex = true;
+                    maxWorkspaceIcons = 5;
+                    groupWorkspaceApps = false;
+                    workspaceDragReorder = false;
+                  }
+                  "focusedWindow"
+                ];
+                centerWidgets = [ "music" "clock" "weather" ];
+                rightWidgets = [
+                  "systemTray"
+                  "clipboard"
+                  "cpuUsage"
+                  "memUsage"
+                  "notificationButton"
+                  "battery"
+                  "controlCenterButton"
+                ];
+              }
+            ];
             lockBeforeSuspend = true;
             acProfileName = "2";
             acLockTimeout = 300;
             batteryProfileName = "0";
             batteryLockTimeout = 300;
             osdPowerProfileEnabled = true;
-            configVersion = 13;
+            configVersion = 42;
           };
           session = {
             wallpaperPath = "${config.stylix.image}";
             weatherLocation = "Viehhausen, 5071";
             weatherCoordinates = "47.7833407,12.9875478";
             nightModeEnabled = true;
-            nightModeTemperature = 4500;
-            nightModeHighTemperature = 6500;
             nightModeAutoEnabled = true;
             nightModeAutoMode = "location";
             latitude = 47.7833407;
             longitude = 12.9875478;
-            configVersion = 3;
+            configVersion = 7;
           };
         };
 
