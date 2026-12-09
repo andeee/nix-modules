@@ -70,10 +70,16 @@ _:
                 layout = "us";
                 options = "compose:ralt,caps:swapescape";
               };
-              touchpad.dwt = { };
+              touchpad = {
+                tap = { };
+                dwt = { };
+                natural-scroll = { };
+              };
             };
             cursor = {
               hide-when-typing = { };
+              xcursor-theme = config.stylix.cursor.name;
+              xcursor-size = config.stylix.cursor.size;
               hide-after-inactive-ms = 1000;
             };
             hotkey-overlay.skip-at-startup = { };
@@ -86,10 +92,13 @@ _:
               border = {
                 on = { };
                 width = 2;
+                active-color = "#${config.lib.stylix.colors.base0D}";
+                inactive-color = "#${config.lib.stylix.colors.base03}";
               };
               shadow = {
                 on = lib.mkDefault { };
                 softness = 30;
+                color = "#00000070";
                 spread = 5;
                 offset._props = { x = 5; y = 5; };
               };
