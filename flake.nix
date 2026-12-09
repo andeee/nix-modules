@@ -14,7 +14,6 @@
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    niri.url = "github:sodiboo/niri-flake";
     dank-greeter = {
       url = "github:AvengeMedia/dank-greeter/v1.6.2";
       inputs.nixpkgs.follows = "nixpkgs";
