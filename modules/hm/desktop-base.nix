@@ -24,11 +24,12 @@ _:
       '';
       neru = lib.getExe osConfig.services.neru.package;
       launcher = config.custom.desktop.passwordLauncher;
+      shell = config.custom.desktop.shell;
+      jsonFormat = pkgs.formats.json { };
     in
     {
       imports = [
         inputs.wayland-pipewire-idle-inhibit.homeModules.default
-        inputs.dankMaterialShell.homeModules.dank-material-shell
       ];
 
       # Declared here, not in desktop.nix: this module *reads* the option, so a
@@ -48,11 +49,32 @@ _:
         };
       };
 
+      # Dux Shell (formerly DankMaterialShell) from nixpkgs. Home Manager has no
+      # module for it, so the package, user service and JSON config live here.
+      options.custom.desktop.shell = {
+        package = lib.mkPackageOption pkgs "dux-shell" { };
+        settings = lib.mkOption {
+          inherit (jsonFormat) type;
+          default = { };
+          description = "Written to ~/.config/dms/settings.json.";
+        };
+        session = lib.mkOption {
+          inherit (jsonFormat) type;
+          default = { };
+          description = "Written to ~/.local/state/dms/session.json.";
+        };
+      };
+
       config = {
         home.packages = with pkgs; [
           wtype
           nautilus
           satty
+          shell.package
+          quickshell
+          matugen
+          cava
+          khal
         ] ++ lib.optional (launcher.package != null) launcher.package;
 
         # Official Home Manager module; `settings` is a freeform KDL tree.
@@ -307,42 +329,49 @@ _:
           };
         };
 
-        programs = {
-          dank-material-shell = {
-            enable = true;
-            systemd.enable = true;
-            settings = {
-              matugenScheme = "scheme-tonal-spot";
-              showOccupiedWorkspacesOnly = true;
-              showWorkspaceApps = true;
-              showWorkspaceIndex = true;
-              workspaceDragReorder = false;
-              maxWorkspaceIcons = 5;
-              groupWorkspaceApps = false;
-              launcherLogoMode = "os";
-              lockBeforeSuspend = true;
-              acProfileName = "2";
-              acLockTimeout = 300;
-              batteryProfileName = "0";
-              batteryLockTimeout = 300;
-              osdPowerProfileEnabled = true;
-              configVersion = 13;
-            };
-            session = {
-              wallpaperPath = "${config.stylix.image}";
-              weatherLocation = "Viehhausen, 5071";
-              weatherCoordinates = "47.7833407,12.9875478";
-              nightModeEnabled = true;
-              nightModeTemperature = 4500;
-              nightModeHighTemperature = 6500;
-              nightModeAutoEnabled = true;
-              nightModeAutoMode = "location";
-              latitude = 47.7833407;
-              longitude = 12.9875478;
-              configVersion = 3;
-            };
+        custom.desktop.shell = {
+          settings = {
+            matugenScheme = "scheme-tonal-spot";
+            showOccupiedWorkspacesOnly = true;
+            showWorkspaceApps = true;
+            showWorkspaceIndex = true;
+            workspaceDragReorder = false;
+            maxWorkspaceIcons = 5;
+            groupWorkspaceApps = false;
+            launcherLogoMode = "os";
+            lockBeforeSuspend = true;
+            acProfileName = "2";
+            acLockTimeout = 300;
+            batteryProfileName = "0";
+            batteryLockTimeout = 300;
+            osdPowerProfileEnabled = true;
+            configVersion = 13;
           };
+          session = {
+            wallpaperPath = "${config.stylix.image}";
+            weatherLocation = "Viehhausen, 5071";
+            weatherCoordinates = "47.7833407,12.9875478";
+            nightModeEnabled = true;
+            nightModeTemperature = 4500;
+            nightModeHighTemperature = 6500;
+            nightModeAutoEnabled = true;
+            nightModeAutoMode = "location";
+            latitude = 47.7833407;
+            longitude = 12.9875478;
+            configVersion = 3;
+          };
+        };
 
+        xdg = {
+          configFile."dms/settings.json" = lib.mkIf (shell.settings != { }) {
+            source = jsonFormat.generate "settings.json" shell.settings;
+          };
+          stateFile."dms/session.json" = lib.mkIf (shell.session != { }) {
+            source = jsonFormat.generate "session.json" shell.session;
+          };
+        };
+
+        programs = {
           foot = {
             enable = true;
             settings = {
@@ -419,6 +448,33 @@ _:
 
         systemd.user = {
           startServices = true;
+          # Mirrors share/systemd/user/dms.service from the dux-shell package.
+          services.dms = {
+            Unit = {
+              Description = "Dux Modular Shell (DMS)";
+              PartOf = [ config.wayland.systemd.target ];
+              After = [ config.wayland.systemd.target ];
+              Requisite = [ config.wayland.systemd.target ];
+              # Readiness waits for the tray host, so tray apps ordered after tray.target find it.
+              Before = [ "tray.target" ];
+            };
+            Service = {
+              Type = "notify";
+              BusName = "org.freedesktop.Notifications";
+              NotifyAccess = "main";
+              Environment = [ "QS_DISABLE_CRASH_HANDLER=1" ];
+              ExecStart = "${lib.getExe shell.package} run --session";
+              ExecReload = "${lib.getExe' pkgs.coreutils "kill"} -USR1 $MAINPID";
+              LimitNOFILE = "16384:infinity";
+              Restart = "on-failure";
+              RestartForceExitStatus = "TEMPFAIL";
+              SuccessExitStatus = "TEMPFAIL";
+              RestartSec = "1.23";
+              TimeoutStartSec = "90s";
+              TimeoutStopSec = "10s";
+            };
+            Install.WantedBy = [ config.wayland.systemd.target ];
+          };
           services.polkit-gnome-authentication-agent-1 = {
             Unit = {
               Description = "polkit-gnome-authentication-agent-1";
