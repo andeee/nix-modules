@@ -66,6 +66,20 @@ _:
       };
 
       config = {
+        # The shell's user unit is NOT defined here: `programs.dux-shell`
+        # (nixpkgs) ships share/systemd/user/dms.service and installs it via
+        # `systemd.packages`, so a second definition would be one more copy of
+        # upstream's unit to keep in sync — and it made "no shell" invisible.
+        # An assertion instead of a `mkIf`, because a conditional would keep the
+        # 40 lines of duplicated unit text alive for the sake of consumers that
+        # never enable the option. Fails at evaluation, naming the option.
+        assertions = [
+          {
+            assertion = osConfig.programs.dux-shell.enable;
+            message = "desktop-base: enable programs.dux-shell (nixpkgs) - it owns dms.service";
+          }
+        ];
+
         home.packages = with pkgs; [
           wtype
           nautilus
@@ -482,33 +496,6 @@ _:
 
         systemd.user = {
           startServices = true;
-          # Mirrors share/systemd/user/dms.service from the dux-shell package.
-          services.dms = {
-            Unit = {
-              Description = "Dux Modular Shell (DMS)";
-              PartOf = [ config.wayland.systemd.target ];
-              After = [ config.wayland.systemd.target ];
-              Requisite = [ config.wayland.systemd.target ];
-              # Readiness waits for the tray host, so tray apps ordered after tray.target find it.
-              Before = [ "tray.target" ];
-            };
-            Service = {
-              Type = "notify";
-              BusName = "org.freedesktop.Notifications";
-              NotifyAccess = "main";
-              Environment = [ "QS_DISABLE_CRASH_HANDLER=1" ];
-              ExecStart = "${lib.getExe shell.package} run --session";
-              ExecReload = "${lib.getExe' pkgs.coreutils "kill"} -USR1 $MAINPID";
-              LimitNOFILE = "16384:infinity";
-              Restart = "on-failure";
-              RestartForceExitStatus = "TEMPFAIL";
-              SuccessExitStatus = "TEMPFAIL";
-              RestartSec = "1.23";
-              TimeoutStartSec = "90s";
-              TimeoutStopSec = "10s";
-            };
-            Install.WantedBy = [ config.wayland.systemd.target ];
-          };
           services.polkit-gnome-authentication-agent-1 = {
             Unit = {
               Description = "polkit-gnome-authentication-agent-1";
